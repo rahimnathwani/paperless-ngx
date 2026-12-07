@@ -224,6 +224,17 @@ describe('BulkEditorComponent', () => {
     httpTestingController.verify()
   })
 
+  it('should not offer a storage path menu: folders are changed in the Folders view', () => {
+    jest.spyOn(permissionsService, 'currentUserCan').mockReturnValue(true)
+    fixture.detectChanges()
+    const titles = fixture.debugElement
+      .queryAll(By.directive(FilterableDropdownComponent))
+      .map((d) => (d.componentInstance as FilterableDropdownComponent).title)
+    expect(titles).toContain('Tags')
+    expect(titles).toContain('Document type')
+    expect(titles).not.toContain('Storage path')
+  })
+
   it('should apply selection data to tags menu', () => {
     jest.spyOn(permissionsService, 'currentUserCan').mockReturnValue(true)
     fixture.detectChanges()

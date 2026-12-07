@@ -161,8 +161,41 @@
                 (createNew)="createDocumentType($event)" [hideAddButton]="createDisabled(DataType.DocumentType)" [suggestions]="suggestions()?.document_types" *pngxIfPermissions="{ action: PermissionAction.View, type: PermissionType.DocumentType }"></pngx-input-select>
               }
               @if (!isFieldHidden(DocumentDetailFieldID.StoragePath)) {
-                <pngx-input-select [items]="storagePaths()" i18n-title title="Storage path" formControlName="storage_path" [allowNull]="true" [showFilter]="true" [horizontal]="true" (filterDocuments)="filterDocuments($event, DataType.StoragePath)"
-                (createNew)="createStoragePath($event)" [hideAddButton]="createDisabled(DataType.StoragePath)" [suggestions]="suggestions()?.storage_paths" i18n-placeholder placeholder="Default" *pngxIfPermissions="{ action: PermissionAction.View, type: PermissionType.StoragePath }"></pngx-input-select>
+                <!-- Read-only: documents are moved in the Folders view, never by accident here -->
+                <div class="mb-3 document-folder" *pngxIfPermissions="{ action: PermissionAction.View, type: PermissionType.StoragePath }">
+                  <div class="row">
+                    <div class="col-md-3 pt-md-2">
+                      <span class="form-label mb-md-0" i18n>Folder</span>
+                    </div>
+                    <div class="col-md-9">
+                      <div class="folder-path">
+                        @if (folder()?.length) {
+                          <pngx-bs-icon name="folder-fill" class="folder-icon me-1"></pngx-bs-icon>
+                          @for (segment of folder(); track segment.path; let last = $last) {
+                            <span class="folder-crumb">
+                              <a class="folder-segment" [routerLink]="['/folders']" [queryParams]="{ path: segment.path }" [title]="segment.path">{{segment.name}}</a>
+                              @if (!last) {
+                                <pngx-bs-icon name="chevron-right" class="folder-separator" width=".7em" height=".7em"></pngx-bs-icon>
+                              }
+                            </span>
+                          }
+                        } @else if (folder()) {
+                          <pngx-bs-icon name="inbox" class="me-1"></pngx-bs-icon>
+                          <a class="folder-segment" [routerLink]="['/folders']" [queryParams]="{ unfiled: 1 }" i18n>Unfiled</a>
+                          <span class="text-muted ms-1" i18n>(not in any folder)</span>
+                        } @else {
+                          <span class="text-muted">&hellip;</span>
+                        }
+                      </div>
+                      @if (folderLocation()) {
+                        <a class="btn btn-sm btn-outline-secondary" [routerLink]="['/folders']" [queryParams]="folderLocation()"
+                          i18n-title title="Open the folder, where you can move this file">
+                          <pngx-bs-icon name="folder2-open" class="me-1"></pngx-bs-icon><ng-container i18n>Show in folder</ng-container>
+                        </a>
+                      }
+                    </div>
+                  </div>
+                </div>
               }
               @if (!isFieldHidden(DocumentDetailFieldID.Tags)) {
                 <pngx-input-tags #tagsInput formControlName="tags" [suggestions]="suggestions()?.tags" [showFilter]="true" [horizontal]="true" (filterDocuments)="filterDocuments($event, DataType.Tag)" [hideAddButton]="createDisabled(DataType.Tag)" *pngxIfPermissions="{ action: PermissionAction.View, type: PermissionType.Tag }"></pngx-input-tags>

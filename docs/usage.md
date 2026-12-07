@@ -82,6 +82,47 @@ the list will allow you to perform the various bulk edit operations. The
 document list also includes a search bar that allows you to search for documents
 by title, ASN, and use advanced search syntax.
 
+### Folders
+
+The Folders view shows documents the way Windows Explorer shows files: a
+folder tree on the left and the open folder's contents on the right. Every
+document is in exactly one folder, or in _Unfiled_ if it has none.
+
+A folder is a [storage path](advanced_usage.md#storage-paths) whose name is the
+full folder path, for example `Egypt/Nile Bay Holding/Assets/Title deeds`, and
+whose path template is that folder followed by `{{ title }}`. The files on disk
+are therefore laid out in the same folders. Storage paths created any other
+way also appear as folders, split on `/`.
+
+- **Browse:** click a folder in the tree, double-click one in the list, or
+  click part of the address bar. Backspace goes up a level.
+- **Create and rename:** _New folder_ (or right-click) creates a folder and
+  lets you name it; F2 renames the selected folder or document. Renaming a
+  folder renames every storage path inside it, and Paperless moves the files.
+- **Move:** drag documents or folders onto a folder in the tree, the list or
+  the address bar; or use _Move to..._, or cut and paste (Ctrl+X, Ctrl+V).
+- **Delete:** only empty folders can be deleted. Deleted documents go to the
+  trash.
+- **Search:** the search box finds documents and folders in the open folder
+  and its subfolders, and shows where each result is; _Open file location_
+  jumps to it.
+- **Upload:** files uploaded or dropped while a folder is open go into that
+  folder.
+- **Document details:** the _Folder_ field shows the document's full folder
+  path, read-only; _Show in folder_ opens the folder with the document
+  selected. Documents are moved only from the Folders view: the document
+  details page and the bulk editor in the document list don't offer storage
+  paths, so a folder can't be changed or cleared there by accident.
+- **Download:** _Download folder_ (or _Download as zip_) downloads the
+  original files of a folder and its subfolders as one zip that keeps the
+  folder structure.
+
+New folders copy the owner and permissions of the nearest folder above them
+and never match documents automatically. Folder paths are limited to 128
+characters. To import an existing folder export (for example from
+Laserfiche), use `scripts/import-folder-tree.py`; its `--duplicates-only`
+option lists files that appear in more than one folder.
+
 ### Document Detail
 
 The document detail page shows all the information about a single document.

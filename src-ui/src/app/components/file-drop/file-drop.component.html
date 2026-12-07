@@ -3,5 +3,9 @@
 </div>
 
 <div class="global-dropzone-overlay position-fixed top-0 start-0 bottom-0 end-0 text-center pe-none" [class.active]="fileIsOver() && !hidden()">
-    <h2 class="pe-none position-absolute top-50 start-50 translate-middle" i18n>Drop files to begin upload</h2>
+    @if (uploadDocumentsService.uploadTarget(); as target) {
+      <h2 class="pe-none position-absolute top-50 start-50 translate-middle" i18n>Drop files to upload them into "{{target.label}}"</h2>
+    } @else {
+      <h2 class="pe-none position-absolute top-50 start-50 translate-middle" i18n>Drop files to begin upload</h2>
+    }
 </div>

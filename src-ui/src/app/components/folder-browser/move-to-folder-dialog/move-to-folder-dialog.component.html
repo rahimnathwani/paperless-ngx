@@ -1,0 +1,47 @@
+<div class="modal-header">
+  <h4 class="modal-title" i18n>Move {itemCount, plural, =1 {1 item} other {{{itemCount}} items}} to...</h4>
+  <button type="button" class="btn-close" aria-label="Close" (click)="activeModal.dismiss()"></button>
+</div>
+<div class="modal-body p-0">
+  <ul class="list-unstyled mb-0 py-2 move-tree">
+    @for (child of root?.children ?? []; track child.path) {
+      <ng-container *ngTemplateOutlet="treeNode; context: { $implicit: child, depth: 0 }"></ng-container>
+    }
+    @if (unfiled) {
+      <li class="mt-2">
+        <div class="tree-row" [class.active]="selected() === unfiled" (click)="select(unfiled)" (dblclick)="select(unfiled); confirm()">
+          <span class="tree-toggle"></span>
+          <pngx-bs-icon name="inbox" class="tree-icon"></pngx-bs-icon>
+          <span i18n>Unfiled (not in any folder)</span>
+        </div>
+      </li>
+    }
+  </ul>
+</div>
+<div class="modal-footer">
+  <span class="me-auto text-muted small text-truncate">{{selected()?.path === unfiled?.path ? selected()?.name : selected()?.path}}</span>
+  <button type="button" class="btn btn-outline-secondary" (click)="activeModal.dismiss()" i18n>Cancel</button>
+  <button type="button" class="btn btn-primary" (click)="confirm()" [disabled]="!selected()" i18n>Move here</button>
+</div>
+
+<ng-template #treeNode let-node let-depth="depth">
+  <li>
+    <div class="tree-row" [class.active]="selected() === node" [class.disabled]="isDisabled(node)" [style.padding-left.rem]="0.5 + depth * 0.9"
+      (click)="select(node)" (dblclick)="select(node); confirm()">
+      <span class="tree-toggle" (click)="toggle(node, $event)">
+        @if (node.children.length) {
+          <pngx-bs-icon [name]="isExpanded(node) ? 'chevron-down' : 'chevron-right'" width=".75em" height=".75em"></pngx-bs-icon>
+        }
+      </span>
+      <pngx-bs-icon name="folder-fill" class="tree-icon folder-icon"></pngx-bs-icon>
+      <span class="text-truncate">{{node.name}}</span>
+    </div>
+    @if (isExpanded(node) && node.children.length) {
+      <ul class="list-unstyled mb-0">
+        @for (child of node.children; track child.path) {
+          <ng-container *ngTemplateOutlet="treeNode; context: { $implicit: child, depth: depth + 1 }"></ng-container>
+        }
+      </ul>
+    }
+  </li>
+</ng-template>

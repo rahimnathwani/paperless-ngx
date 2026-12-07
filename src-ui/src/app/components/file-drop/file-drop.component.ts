@@ -17,7 +17,7 @@ import { UploadDocumentsService } from 'src/app/services/upload-documents.servic
 export class FileDropComponent {
   private settings = inject(SettingsService)
   private toastService = inject(ToastService)
-  private uploadDocumentsService = inject(UploadDocumentsService)
+  uploadDocumentsService = inject(UploadDocumentsService)
   private permissionsService = inject(PermissionsService)
 
   private fileLeaveTimeoutID: any

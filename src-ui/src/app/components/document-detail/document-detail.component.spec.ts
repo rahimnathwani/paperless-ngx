@@ -602,6 +602,36 @@ describe('DocumentDetailComponent', () => {
     currentUserCan = true
   })
 
+  it('should show the folder as a read-only path, not a storage path selector', () => {
+    initNormally()
+    component.storagePaths.set([
+      { id: 31, name: 'Egypt/Nile Bay Holding S.A.E./Assets/Title deeds' },
+    ] as StoragePath[])
+    fixture.detectChanges()
+    const field: HTMLElement =
+      fixture.debugElement.nativeElement.querySelector('.document-folder')
+    expect(
+      Array.from(field.querySelectorAll('.folder-segment')).map((a) =>
+        a.textContent.trim()
+      )
+    ).toEqual(['Egypt', 'Nile Bay Holding S.A.E.', 'Assets', 'Title deeds'])
+    expect(field.querySelector('ng-select, input, select')).toBeNull()
+    expect(
+      fixture.debugElement.nativeElement.querySelector(
+        'pngx-input-select[formcontrolname="storage_path"]'
+      )
+    ).toBeNull()
+    expect(component.folderLocation()).toEqual({
+      path: 'Egypt/Nile Bay Holding S.A.E./Assets/Title deeds',
+      select: 3,
+    })
+
+    component.document.set({ ...component.document(), storage_path: null })
+    fixture.detectChanges()
+    expect(field.textContent).toContain('Unfiled')
+    expect(component.folderLocation()).toEqual({ unfiled: 1, select: 3 })
+  })
+
   it('should support creating tag, remove from suggestions', () => {
     initNormally()
     component.suggestions.set({

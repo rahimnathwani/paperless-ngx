@@ -1,0 +1,44 @@
+.move-tree {
+  max-height: 60vh;
+  overflow: auto;
+  user-select: none;
+}
+
+.tree-row {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  padding: 0.2rem 0.75rem;
+  white-space: nowrap;
+
+  &:hover {
+    background-color: var(--bs-tertiary-bg);
+  }
+
+  &.active {
+    background-color: var(--pngx-primary-faded);
+    font-weight: 500;
+  }
+
+  &.disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .tree-toggle {
+    width: 1rem;
+    flex-shrink: 0;
+    display: inline-flex;
+    justify-content: center;
+    color: var(--bs-secondary-color);
+  }
+
+  .tree-icon {
+    margin: 0 0.4rem 0 0.15rem;
+    display: inline-flex;
+  }
+}
+
+.folder-icon {
+  color: #e0a526;
+}

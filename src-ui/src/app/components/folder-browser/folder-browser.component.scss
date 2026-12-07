@@ -1,0 +1,230 @@
+:host {
+  display: block;
+}
+
+.folder-browser {
+  user-select: none;
+  overflow: hidden;
+}
+
+.folder-address {
+  min-height: 31px;
+  min-width: 0;
+  background-color: var(--bs-body-bg);
+  overflow-x: auto;
+  white-space: nowrap;
+
+  .crumb {
+    text-decoration: none;
+    color: var(--bs-body-color);
+    padding: 0.1rem 0.35rem;
+    border-radius: 0.25rem;
+
+    &:hover {
+      background-color: var(--pngx-primary-faded);
+    }
+  }
+
+  .crumb-separator {
+    color: var(--bs-secondary-color);
+  }
+}
+
+.folder-search {
+  width: 18rem;
+}
+
+.folder-commands .btn {
+  text-decoration: none;
+
+  &:disabled {
+    opacity: 0.4;
+  }
+}
+
+.folder-panes {
+  height: calc(100vh - 17rem);
+  min-height: 20rem;
+}
+
+.folder-tree {
+  width: 21rem;
+  min-width: 12rem;
+  flex-shrink: 0;
+  overflow: auto;
+  padding: 0.4rem 0;
+  resize: horizontal;
+}
+
+.tree-row {
+  display: flex;
+  align-items: center;
+  cursor: pointer;
+  padding: 0.15rem 0.5rem 0.15rem 0.25rem;
+  white-space: nowrap;
+  border-radius: 0.25rem;
+  margin: 0 0.25rem;
+
+  &:hover {
+    background-color: var(--bs-tertiary-bg);
+  }
+
+  &.active {
+    background-color: var(--pngx-primary-faded);
+    font-weight: 500;
+  }
+
+  .tree-toggle {
+    width: 1rem;
+    flex-shrink: 0;
+    display: inline-flex;
+    justify-content: center;
+    color: var(--bs-secondary-color);
+  }
+
+  .tree-icon {
+    margin: 0 0.4rem 0 0.15rem;
+    flex-shrink: 0;
+    display: inline-flex;
+  }
+
+  .tree-label {
+    min-width: 0;
+  }
+}
+
+.folder-icon {
+  color: #e0a526;
+}
+
+.document-icon {
+  color: var(--bs-danger);
+}
+
+.drop-target {
+  outline: 2px solid var(--bs-primary);
+  outline-offset: -2px;
+  background-color: var(--pngx-primary-faded) !important;
+}
+
+.folder-contents {
+  overflow: auto;
+  position: relative;
+}
+
+.folder-browser-list {
+  table-layout: fixed;
+
+  thead th {
+    position: sticky;
+    top: 0;
+    z-index: 1;
+    background-color: var(--bs-body-bg);
+    font-weight: 500;
+    color: var(--bs-secondary-color);
+    cursor: pointer;
+    white-space: nowrap;
+    border-bottom-width: 1px;
+  }
+
+  .col-name {
+    width: auto;
+  }
+
+  .col-location {
+    width: 30%;
+  }
+
+  .col-date {
+    width: 7.5rem;
+  }
+
+  .col-type {
+    width: 10rem;
+  }
+
+  .col-pages {
+    width: 3.5rem;
+  }
+
+  .col-tags {
+    width: 11rem;
+    white-space: nowrap;
+    overflow: hidden;
+  }
+
+  td {
+    vertical-align: middle;
+    border-color: transparent;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  tbody tr {
+    cursor: default;
+
+    &.selected > td {
+      background-color: var(--pngx-primary-faded);
+    }
+
+    &.cut {
+      opacity: 0.5;
+    }
+  }
+
+  .row-icon {
+    display: inline-flex;
+    margin-right: 0.5rem;
+    flex-shrink: 0;
+  }
+
+  .row-name {
+    min-width: 0;
+  }
+
+  .rename-box {
+    margin: -0.15rem 0;
+
+    .rename-error {
+      position: absolute;
+      top: 100%;
+      left: 0;
+      z-index: 3;
+      margin-top: 2px;
+      white-space: normal;
+      max-width: 28rem;
+    }
+  }
+}
+
+.folder-browser-list + .empty-state,
+.empty-state {
+  pointer-events: auto;
+}
+
+.folder-status {
+  min-height: 1.9rem;
+}
+
+.folder-context-menu {
+  position: fixed;
+  z-index: 1060;
+  min-width: 13rem;
+
+  .dropdown-item {
+    display: flex;
+    align-items: center;
+  }
+}
+
+:host ::ng-deep .folder-drag-ghost,
+::ng-deep .folder-drag-ghost {
+  position: absolute;
+  top: -1000px;
+  padding: 0.25rem 0.6rem;
+  border-radius: 0.25rem;
+  background: var(--bs-primary);
+  color: #fff;
+  font-size: 0.85rem;
+}

@@ -1,0 +1,319 @@
+<pngx-page-header [title]="title()" [loading]="folderService.loading() || loadingDocuments()" info="Folders work like folders in Windows Explorer: every file is in exactly one folder. Drag files or folders onto a folder to move them." i18n-info>
+</pngx-page-header>
+
+<div class="folder-browser card" (contextmenu)="$event.preventDefault()">
+  <!-- Address bar -->
+  <div class="folder-toolbar d-flex align-items-center gap-2 p-2 border-bottom">
+    <button type="button" class="btn btn-sm btn-outline-secondary" (click)="group()" [disabled]="!current()?.path" title="Up one level (Backspace)" i18n-title>
+      <pngx-bs-icon name="arrow-up"></pngx-bs-icon>
+    </button>
+    <nav class="folder-address flex-grow-1 d-flex align-items-center border rounded px-1" aria-label="Folder path" i18n-aria-label>
+      <button type="button" class="btn btn-link btn-sm crumb" (click)="navigateTo('')"
+        [class.drop-target]="isDropTarget(folderService.tree())"
+        (dragover)="onDragOver(folderService.tree(), $event)" (dragleave)="onDragLeave(folderService.tree(), $event)" (drop)="onDrop(folderService.tree(), $event)">
+        <pngx-bs-icon name="hdd-stack" class="me-1"></pngx-bs-icon><ng-container i18n>Folders</ng-container>
+      </button>
+      @for (node of ancestry(); track node.path) {
+        <pngx-bs-icon name="chevron-right" class="crumb-separator" width=".7em" height=".7em"></pngx-bs-icon>
+        <button type="button" class="btn btn-link btn-sm crumb" (click)="openFolder(node)"
+          [class.drop-target]="isDropTarget(node)"
+          (dragover)="onDragOver(node, $event)" (dragleave)="onDragLeave(node, $event)" (drop)="onDrop(node, $event)">{{node.name}}</button>
+      }
+    </nav>
+    <div class="folder-search input-group input-group-sm flex-shrink-0">
+      <span class="input-group-text"><pngx-bs-icon name="search"></pngx-bs-icon></span>
+      <input #searchInput type="search" class="form-control" [placeholder]="searchPlaceholder()"
+        [ngModel]="searchText()" (ngModelChange)="searchText.set($event)" (keydown.enter)="search()" (keydown.escape)="clearSearch()" (search)="search()" />
+    </div>
+  </div>
+
+  <!-- Commands -->
+  <div class="folder-commands d-flex flex-wrap align-items-center gap-1 px-2 py-1 border-bottom">
+    @if (canCreateFolder) {
+      <button type="button" class="btn btn-sm btn-link text-reset" (click)="newFolder()" [disabled]="isUnfiled() || !current()" title="New folder" i18n-title>
+        <pngx-bs-icon name="folder-plus" class="me-1"></pngx-bs-icon><ng-container i18n>New folder</ng-container>
+      </button>
+    }
+    @if (canUpload) {
+      <button type="button" class="btn btn-sm btn-link text-reset" (click)="chooseFilesToUpload()" [disabled]="!current()" title="Upload files into this folder" i18n-title>
+        <pngx-bs-icon name="file-earmark-arrow-up" class="me-1"></pngx-bs-icon><ng-container i18n>Upload</ng-container>
+      </button>
+      <input #fileInput type="file" class="d-none" multiple (change)="onFilesChosen($event)" />
+    }
+    <span class="vr mx-1"></span>
+    <button type="button" class="btn btn-sm btn-link text-reset" (click)="cut()" [disabled]="!selectedRows().length" title="Cut (Ctrl+X)" i18n-title>
+      <pngx-bs-icon name="scissors" class="me-1"></pngx-bs-icon><ng-container i18n>Cut</ng-container>
+    </button>
+    <button type="button" class="btn btn-sm btn-link text-reset" (click)="paste(current())" [disabled]="!canPaste() || !current()?.path" title="Paste (Ctrl+V)" i18n-title>
+      <pngx-bs-icon name="clipboard" class="me-1"></pngx-bs-icon><ng-container i18n>Paste</ng-container>
+    </button>
+    <button type="button" class="btn btn-sm btn-link text-reset" (click)="openMoveDialog()" [disabled]="!selectedRows().length" title="Move to another folder" i18n-title>
+      <pngx-bs-icon name="folder-symlink" class="me-1"></pngx-bs-icon><ng-container i18n>Move to...</ng-container>
+    </button>
+    <button type="button" class="btn btn-sm btn-link text-reset" (click)="startRename(selectedRows()[0])" [disabled]="selectedRows().length !== 1 || !canRename(selectedRows()[0])" title="Rename (F2)" i18n-title>
+      <pngx-bs-icon name="pencil" class="me-1"></pngx-bs-icon><ng-container i18n>Rename</ng-container>
+    </button>
+    <button type="button" class="btn btn-sm btn-link text-reset" (click)="deleteSelection()" [disabled]="!selectedRows().length" title="Delete (Del)" i18n-title>
+      <pngx-bs-icon name="trash" class="me-1"></pngx-bs-icon><ng-container i18n>Delete</ng-container>
+    </button>
+    <span class="vr mx-1"></span>
+    <button type="button" class="btn btn-sm btn-link text-reset" (click)="download()" [disabled]="!current()?.path && !selectedRows().length" title="Download as a zip file, keeping the folder structure" i18n-title>
+      <pngx-bs-icon name="file-earmark-zip" class="me-1"></pngx-bs-icon>
+      @if (selectedRows().length) {
+        <ng-container i18n>Download</ng-container>
+      } @else {
+        <ng-container i18n>Download folder</ng-container>
+      }
+    </button>
+    <button type="button" class="btn btn-sm btn-link text-reset ms-auto" (click)="refresh()" title="Refresh" i18n-title>
+      <pngx-bs-icon name="arrow-clockwise"></pngx-bs-icon>
+    </button>
+  </div>
+
+  <div class="folder-panes d-flex">
+    <!-- Navigation pane -->
+    <div class="folder-tree border-end" (contextmenu)="$event.preventDefault()">
+      <ul class="list-unstyled mb-0">
+        <li>
+          <div class="tree-row" data-path="" [class.active]="isCurrent(folderService.tree())" [class.drop-target]="isDropTarget(folderService.tree())"
+            (click)="navigateTo('')"
+            (dragover)="onDragOver(folderService.tree(), $event)" (dragleave)="onDragLeave(folderService.tree(), $event)" (drop)="onDrop(folderService.tree(), $event)"
+            (contextmenu)="onTreeContextMenu(folderService.tree(), $event)">
+            <span class="tree-toggle"></span>
+            <pngx-bs-icon name="hdd-stack" class="tree-icon"></pngx-bs-icon>
+            <span class="tree-label" i18n>Folders</span>
+          </div>
+          <ul class="list-unstyled mb-0">
+            @for (child of folderService.tree().children; track child.path) {
+              <ng-container *ngTemplateOutlet="treeNode; context: { $implicit: child, depth: 1 }"></ng-container>
+            }
+          </ul>
+        </li>
+        <li class="mt-2">
+          <div class="tree-row" data-path="unfiled" [class.active]="isUnfiled()" [class.drop-target]="isDropTarget(unfiledNode())"
+            (click)="openFolder(unfiledNode())"
+            (dragover)="onDragOver(unfiledNode(), $event)" (dragleave)="onDragLeave(unfiledNode(), $event)" (drop)="onDrop(unfiledNode(), $event)">
+            <span class="tree-toggle"></span>
+            <pngx-bs-icon name="inbox" class="tree-icon"></pngx-bs-icon>
+            <span class="tree-label" i18n>Unfiled</span>
+            @if (unfiledCount()) {
+              <span class="badge rounded-pill text-bg-secondary ms-auto me-2">{{unfiledCount()}}</span>
+            }
+          </div>
+        </li>
+      </ul>
+    </div>
+
+    <!-- Contents pane -->
+    <div class="folder-contents flex-grow-1" (click)="onBackgroundClick($event)" (contextmenu)="onBackgroundContextMenu($event)">
+      @if (activeSearch()) {
+        <div class="search-banner d-flex align-items-center px-3 py-2 border-bottom small">
+          <pngx-bs-icon name="search" class="me-2"></pngx-bs-icon>
+          <span i18n>Search results for "{{activeSearch()}}" in {{searchScope()}}</span>
+          <button type="button" class="btn btn-sm btn-link ms-auto" (click)="clearSearch()" i18n>Clear search</button>
+        </div>
+      }
+      @if (!current() && !folderService.loading()) {
+        <div class="empty-state text-center text-muted p-5">
+          <p i18n>This folder doesn't exist any more.</p>
+          <button type="button" class="btn btn-sm btn-outline-primary" (click)="navigateTo('')" i18n>Go to all folders</button>
+        </div>
+      } @else {
+        <table class="table table-sm table-hover mb-0 folder-browser-list" (click)="onBackgroundClick($event)">
+          <thead>
+            <tr>
+              <th class="col-name" (click)="sortBy('name')" i18n>Name
+                @if (sortField() === 'name') { <pngx-bs-icon [name]="sortReverse() ? 'chevron-up' : 'chevron-down'" width=".7em" height=".7em"></pngx-bs-icon> }
+              </th>
+              @if (activeSearch()) {
+                <th class="col-location" i18n>Folder</th>
+              }
+              <th class="col-date" (click)="sortBy('created')" i18n>Date
+                @if (sortField() === 'created') { <pngx-bs-icon [name]="sortReverse() ? 'chevron-up' : 'chevron-down'" width=".7em" height=".7em"></pngx-bs-icon> }
+              </th>
+              @if (!activeSearch()) {
+              <th class="col-type d-none d-lg-table-cell" (click)="sortBy('document_type')" i18n>Document type
+                @if (sortField() === 'document_type') { <pngx-bs-icon [name]="sortReverse() ? 'chevron-up' : 'chevron-down'" width=".7em" height=".7em"></pngx-bs-icon> }
+              </th>
+              <th class="col-pages d-none d-xl-table-cell text-end" (click)="sortBy('pages')" i18n>Pages
+                @if (sortField() === 'pages') { <pngx-bs-icon [name]="sortReverse() ? 'chevron-up' : 'chevron-down'" width=".7em" height=".7em"></pngx-bs-icon> }
+              </th>
+              }
+              <th class="col-tags d-none d-md-table-cell" i18n>Tags</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of rows(); track row.key) {
+              <tr [class.selected]="isSelected(row)" [class.cut]="isCut(row)" [attr.data-key]="row.key"
+                [class.drop-target]="row.kind === 'folder' && isDropTarget(row.folder)"
+                [attr.draggable]="renamingKey() !== row.key && canMove(row)"
+                (click)="onRowClick(row, $event); $event.stopPropagation()"
+                (dblclick)="openRow(row)"
+                (contextmenu)="onRowContextMenu(row, $event)"
+                (dragstart)="onDragStart(row, $event)" (dragend)="onDragEnd()"
+                (dragover)="row.kind === 'folder' && onDragOver(row.folder, $event)"
+                (dragleave)="row.kind === 'folder' && onDragLeave(row.folder, $event)"
+                (drop)="row.kind === 'folder' && onDrop(row.folder, $event)">
+                <td class="col-name">
+                  <div class="d-flex align-items-center">
+                    @if (row.kind === 'folder') {
+                      <pngx-bs-icon [name]="row.folder.path === UNFILED_PATH ? 'inbox' : 'folder-fill'" class="row-icon folder-icon"></pngx-bs-icon>
+                    } @else {
+                      <pngx-bs-icon [name]="documentIcon(row.document)" class="row-icon document-icon"></pngx-bs-icon>
+                    }
+                    @if (renamingKey() === row.key) {
+                      <div class="rename-box flex-grow-1 position-relative">
+                        <input #renameInput type="text" class="form-control form-control-sm" [class.is-invalid]="renameError()"
+                          [ngModel]="renameValue()" (ngModelChange)="renameValue.set($event); renameError.set(null)"
+                          (keydown)="onRenameKeyDown($event)" (blur)="commitRename()" (click)="$event.stopPropagation()" (dblclick)="$event.stopPropagation()" />
+                        @if (renameError()) {
+                          <div class="rename-error small text-bg-danger rounded px-2 py-1">{{renameError()}}</div>
+                        }
+                      </div>
+                    } @else {
+                      <span class="row-name text-truncate" [title]="row.name">{{row.name}}</span>
+                    }
+                  </div>
+                </td>
+                @if (activeSearch()) {
+                  <td class="col-location text-truncate">
+                    @if (row.kind === 'document' && row.location) {
+                      <a href="javascript:void(0)" class="text-muted" (click)="openFileLocation(row); $event.stopPropagation()" [title]="pathLabel(row.location)">{{pathLabel(row.location)}}</a>
+                    } @else if (row.kind === 'folder') {
+                      <a href="javascript:void(0)" class="text-muted" (click)="openFileLocation(row); $event.stopPropagation()" [title]="pathLabel(row.folder.parent)">{{pathLabel(row.folder.parent)}}</a>
+                    }
+                  </td>
+                }
+                <td class="col-date text-muted">
+                  @if (row.kind === 'document') { {{row.document.created | customDate}} }
+                </td>
+                @if (!activeSearch()) {
+                <td class="col-type text-muted d-none d-lg-table-cell">
+                  @if (row.kind === 'document') { {{documentTypeName(row.document)}} } @else if (row.folder.path !== UNFILED_PATH) { <ng-container i18n>File folder</ng-container> }
+                </td>
+                <td class="col-pages text-muted d-none d-xl-table-cell text-end">
+                  @if (row.kind === 'document') { {{row.document.page_count}} }
+                </td>
+                }
+                <td class="col-tags d-none d-md-table-cell">
+                  @if (row.kind === 'document') {
+                    @for (tagID of row.document.tags; track tagID) {
+                      <pngx-tag [tagID]="tagID" class="me-1"></pngx-tag>
+                    }
+                  }
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+        @if (!rows().length && !loadingDocuments() && !folderService.loading()) {
+          <div class="empty-state text-center text-muted p-5" (contextmenu)="onBackgroundContextMenu($event)">
+            @if (activeSearch()) {
+              <p class="mb-0" i18n>No items match your search.</p>
+            } @else if (!current()?.path) {
+              <p class="mb-0" i18n>There are no folders yet.</p>
+            } @else {
+              <pngx-bs-icon name="folder2-open" width="2.5em" height="2.5em" class="mb-2"></pngx-bs-icon>
+              <p class="mb-0" i18n>This folder is empty.</p>
+              @if (canUpload && !isUnfiled()) {
+                <p class="small" i18n>Drag files here from your computer, or use Upload.</p>
+              }
+            }
+          </div>
+        }
+      }
+    </div>
+  </div>
+
+  <!-- Status bar -->
+  <div class="folder-status d-flex align-items-center px-3 py-1 border-top small text-muted">
+    <span>{{statusText()}}</span>
+    @if (busyMessage()) {
+      <span class="ms-3 d-flex align-items-center">
+        <span class="spinner-border spinner-border-sm me-2" role="status"></span>{{busyMessage()}}
+      </span>
+    }
+    @if (canPaste()) {
+      <span class="ms-auto"><ng-container i18n>{{cutKeys().size}} item(s) cut. Open a folder and press Paste.</ng-container></span>
+    }
+  </div>
+</div>
+
+<!-- Folder tree node -->
+<ng-template #treeNode let-node let-depth="depth">
+  <li>
+    <div class="tree-row" [class.active]="isCurrent(node)" [class.drop-target]="isDropTarget(node)"
+      [style.padding-left.rem]="depth * 0.9" [attr.data-path]="node.path"
+      (click)="openFolder(node)"
+      (dragover)="onDragOver(node, $event, true)" (dragleave)="onDragLeave(node, $event)" (drop)="onDrop(node, $event)"
+      (contextmenu)="onTreeContextMenu(node, $event)" [title]="node.name">
+      <span class="tree-toggle" (click)="toggleExpanded(node, $event)">
+        @if (node.children.length) {
+          <pngx-bs-icon [name]="isExpanded(node) ? 'chevron-down' : 'chevron-right'" width=".75em" height=".75em"></pngx-bs-icon>
+        }
+      </span>
+      <pngx-bs-icon [name]="isCurrent(node) ? 'folder2-open' : 'folder-fill'" class="tree-icon folder-icon"></pngx-bs-icon>
+      <span class="tree-label text-truncate">{{node.name}}</span>
+    </div>
+    @if (isExpanded(node) && node.children.length) {
+      <ul class="list-unstyled mb-0">
+        @for (child of node.children; track child.path) {
+          <ng-container *ngTemplateOutlet="treeNode; context: { $implicit: child, depth: depth + 1 }"></ng-container>
+        }
+      </ul>
+    }
+  </li>
+</ng-template>
+
+<!-- Context menu -->
+@if (contextMenu(); as menu) {
+  <div class="dropdown-menu show folder-context-menu shadow" [style.left.px]="menu.x" [style.top.px]="menu.y" (click)="$event.stopPropagation()" (contextmenu)="$event.preventDefault()">
+    @if (menu.treeFolder) {
+      @if (menu.treeFolder.path) {
+        <button class="dropdown-item" (click)="openFolder(menu.treeFolder); closeContextMenu()"><pngx-bs-icon name="folder2-open" class="me-2"></pngx-bs-icon><ng-container i18n>Open</ng-container></button>
+      }
+      @if (canCreateFolder) {
+        <button class="dropdown-item" (click)="newFolder(menu.treeFolder)"><pngx-bs-icon name="folder-plus" class="me-2"></pngx-bs-icon><ng-container i18n>New folder</ng-container></button>
+      }
+      @if (canPaste() && menu.treeFolder.path) {
+        <button class="dropdown-item" (click)="paste(menu.treeFolder)"><pngx-bs-icon name="clipboard" class="me-2"></pngx-bs-icon><ng-container i18n>Paste</ng-container></button>
+      }
+      @if (menu.treeFolder.path) {
+        <button class="dropdown-item" (click)="downloadFolder(menu.treeFolder)"><pngx-bs-icon name="file-earmark-zip" class="me-2"></pngx-bs-icon><ng-container i18n>Download as zip</ng-container></button>
+      }
+    } @else if (menu.row) {
+      @if (selectedRows().length === 1) {
+        <button class="dropdown-item fw-bold" (click)="openRow(menu.row); closeContextMenu()"><pngx-bs-icon [name]="menu.row.kind === 'folder' ? 'folder2-open' : 'box-arrow-up-right'" class="me-2"></pngx-bs-icon><ng-container i18n>Open</ng-container></button>
+        @if (activeSearch()) {
+          <button class="dropdown-item" (click)="openFileLocation(menu.row); closeContextMenu()"><pngx-bs-icon name="folder" class="me-2"></pngx-bs-icon><ng-container i18n>Open file location</ng-container></button>
+        }
+        <div class="dropdown-divider"></div>
+      }
+      <button class="dropdown-item" (click)="download()"><pngx-bs-icon name="download" class="me-2"></pngx-bs-icon>
+        @if (selectedRows().length === 1 && menu.row.kind === 'document') { <ng-container i18n>Download</ng-container> } @else { <ng-container i18n>Download as zip</ng-container> }
+      </button>
+      @if (canPaste() && selectedRows().length === 1 && menu.row.kind === 'folder' && menu.row.folder.path !== UNFILED_PATH) {
+        <button class="dropdown-item" (click)="paste(menu.row.folder)"><pngx-bs-icon name="clipboard" class="me-2"></pngx-bs-icon><ng-container i18n>Paste into folder</ng-container></button>
+      }
+      <div class="dropdown-divider"></div>
+      <button class="dropdown-item" (click)="cut()" [disabled]="!canMove(menu.row)"><pngx-bs-icon name="scissors" class="me-2"></pngx-bs-icon><ng-container i18n>Cut</ng-container></button>
+      <button class="dropdown-item" (click)="openMoveDialog()" [disabled]="!canMove(menu.row)"><pngx-bs-icon name="folder-symlink" class="me-2"></pngx-bs-icon><ng-container i18n>Move to...</ng-container></button>
+      @if (selectedRows().length === 1) {
+        <button class="dropdown-item" (click)="startRename(menu.row)" [disabled]="!canRename(menu.row)"><pngx-bs-icon name="pencil" class="me-2"></pngx-bs-icon><ng-container i18n>Rename</ng-container></button>
+      }
+      <button class="dropdown-item text-danger" (click)="deleteSelection()"><pngx-bs-icon name="trash" class="me-2"></pngx-bs-icon><ng-container i18n>Delete</ng-container></button>
+    } @else {
+      @if (canCreateFolder && current()?.path !== UNFILED_PATH) {
+        <button class="dropdown-item" (click)="newFolder()"><pngx-bs-icon name="folder-plus" class="me-2"></pngx-bs-icon><ng-container i18n>New folder</ng-container></button>
+      }
+      @if (canUpload) {
+        <button class="dropdown-item" (click)="chooseFilesToUpload()"><pngx-bs-icon name="file-earmark-arrow-up" class="me-2"></pngx-bs-icon><ng-container i18n>Upload files</ng-container></button>
+      }
+      @if (current()?.path) {
+        <button class="dropdown-item" (click)="paste(current())" [disabled]="!canPaste()"><pngx-bs-icon name="clipboard" class="me-2"></pngx-bs-icon><ng-container i18n>Paste</ng-container></button>
+      }
+      <div class="dropdown-divider"></div>
+      <button class="dropdown-item" (click)="refresh(); closeContextMenu()"><pngx-bs-icon name="arrow-clockwise" class="me-2"></pngx-bs-icon><ng-container i18n>Refresh</ng-container></button>
+    }
+  </div>
+}

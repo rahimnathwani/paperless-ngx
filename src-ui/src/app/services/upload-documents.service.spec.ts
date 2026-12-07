@@ -8,6 +8,7 @@ import {
   provideHttpClientTesting,
 } from '@angular/common/http/testing'
 import { TestBed } from '@angular/core/testing'
+import { of } from 'rxjs'
 import { environment } from 'src/environments/environment'
 import { UploadDocumentsService } from './upload-documents.service'
 import {
@@ -157,5 +158,37 @@ describe('UploadDocumentsService', () => {
     expect(
       websocketStatusService.getConsumerStatus(FileStatusPhase.FAILED)
     ).toHaveLength(2)
+  })
+
+  it('uploads into the open folder while an upload target is set', () => {
+    const file = new File(
+      [new Blob(['testing'], { type: 'application/pdf' })],
+      'file.pdf'
+    )
+    uploadDocumentsService.uploadTarget.set({
+      label: 'Title deeds',
+      storagePathId: () => of(42),
+    })
+    uploadDocumentsService.uploadFiles([file])
+    const req = httpTestingController.expectOne(
+      `${environment.apiBaseUrl}documents/post_document/`
+    )
+    expect((req.request.body as FormData).get('storage_path')).toEqual('42')
+    req.flush('task-id')
+
+    uploadDocumentsService.uploadTarget.set(null)
+    uploadDocumentsService.uploadFiles([file])
+    const plain = httpTestingController.expectOne(
+      `${environment.apiBaseUrl}documents/post_document/`
+    )
+    expect((plain.request.body as FormData).has('storage_path')).toBe(false)
+    plain.flush('task-id')
+  })
+
+  it('ignores an empty list of files when an upload target is set', () => {
+    const storagePathId = jest.fn(() => of(1))
+    uploadDocumentsService.uploadTarget.set({ label: 'x', storagePathId })
+    uploadDocumentsService.uploadFiles([])
+    expect(storagePathId).not.toHaveBeenCalled()
   })
 })

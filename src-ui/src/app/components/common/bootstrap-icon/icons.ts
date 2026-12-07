@@ -9,6 +9,7 @@ import arrowRepeat from 'bootstrap-icons/icons/arrow-repeat.svg'
 import arrowReturnLeft from 'bootstrap-icons/icons/arrow-return-left.svg'
 import arrowRightShort from 'bootstrap-icons/icons/arrow-right-short.svg'
 import arrowRight from 'bootstrap-icons/icons/arrow-right.svg'
+import arrowUp from 'bootstrap-icons/icons/arrow-up.svg'
 import arrowUpRight from 'bootstrap-icons/icons/arrow-up-right.svg'
 import asterisk from 'bootstrap-icons/icons/asterisk.svg'
 import bank from 'bootstrap-icons/icons/bank.svg'
@@ -50,6 +51,7 @@ import circle from 'bootstrap-icons/icons/circle.svg'
 import clipboardCheckFill from 'bootstrap-icons/icons/clipboard-check-fill.svg'
 import clipboardCheck from 'bootstrap-icons/icons/clipboard-check.svg'
 import clipboardFill from 'bootstrap-icons/icons/clipboard-fill.svg'
+import clipboardPlus from 'bootstrap-icons/icons/clipboard-plus.svg'
 import clipboard from 'bootstrap-icons/icons/clipboard.svg'
 import clockHistory from 'bootstrap-icons/icons/clock-history.svg'
 import cpu from 'bootstrap-icons/icons/cpu.svg'
@@ -74,17 +76,22 @@ import fileEarmarkFill from 'bootstrap-icons/icons/file-earmark-fill.svg'
 import fileEarmarkLock from 'bootstrap-icons/icons/file-earmark-lock.svg'
 import fileEarmarkMedical from 'bootstrap-icons/icons/file-earmark-medical.svg'
 import fileEarmarkMinus from 'bootstrap-icons/icons/file-earmark-minus.svg'
+import fileEarmarkPdf from 'bootstrap-icons/icons/file-earmark-pdf.svg'
 import fileEarmarkPerson from 'bootstrap-icons/icons/file-earmark-person.svg'
 import fileEarmarkPlus from 'bootstrap-icons/icons/file-earmark-plus.svg'
 import fileEarmarkRichtext from 'bootstrap-icons/icons/file-earmark-richtext.svg'
 import fileEarmarkSpreadsheet from 'bootstrap-icons/icons/file-earmark-spreadsheet.svg'
+import fileEarmarkZip from 'bootstrap-icons/icons/file-earmark-zip.svg'
 import fileEarmark from 'bootstrap-icons/icons/file-earmark.svg'
 import fileText from 'bootstrap-icons/icons/file-text.svg'
 import files from 'bootstrap-icons/icons/files.svg'
 import filter from 'bootstrap-icons/icons/filter.svg'
 import floppy from 'bootstrap-icons/icons/floppy.svg'
 import folderFill from 'bootstrap-icons/icons/folder-fill.svg'
+import folderPlus from 'bootstrap-icons/icons/folder-plus.svg'
+import folderSymlink from 'bootstrap-icons/icons/folder-symlink.svg'
 import folder from 'bootstrap-icons/icons/folder.svg'
+import folder2Open from 'bootstrap-icons/icons/folder2-open.svg'
 import funnel from 'bootstrap-icons/icons/funnel.svg'
 import gear from 'bootstrap-icons/icons/gear.svg'
 import globe2 from 'bootstrap-icons/icons/globe2.svg'
@@ -171,6 +178,7 @@ export const icons: Record<string, string> = {
   arrowReturnLeft,
   arrowRight,
   arrowRightShort,
+  arrowUp,
   arrowUpRight,
   asterisk,
   bank,
@@ -208,6 +216,7 @@ export const icons: Record<string, string> = {
   chevronRight,
   chevronUp,
   circle,
+  clipboardPlus,
   clipboard,
   clipboardCheck,
   clipboardCheckFill,
@@ -229,6 +238,7 @@ export const icons: Record<string, string> = {
   exclamationTriangle,
   exclamationTriangleFill,
   eye,
+  fileEarmarkZip,
   fileEarmark,
   fileEarmarkArrowUp,
   fileEarmarkCheck,
@@ -237,6 +247,7 @@ export const icons: Record<string, string> = {
   fileEarmarkLock,
   fileEarmarkMedical,
   fileEarmarkMinus,
+  fileEarmarkPdf,
   fileEarmarkPerson,
   fileEarmarkPlus,
   fileEarmarkRichtext,
@@ -245,8 +256,11 @@ export const icons: Record<string, string> = {
   fileText,
   filter,
   floppy,
+  folderPlus,
+  folderSymlink,
   folder,
   folderFill,
+  folder2Open,
   funnel,
   gear,
   globe2,

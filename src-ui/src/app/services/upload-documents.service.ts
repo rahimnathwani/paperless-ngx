@@ -1,11 +1,20 @@
 import { HttpEventType } from '@angular/common/http'
-import { Injectable, inject } from '@angular/core'
-import { Subject, Subscription } from 'rxjs'
+import { Injectable, inject, signal } from '@angular/core'
+import { Observable, Subject, Subscription } from 'rxjs'
 import { DocumentService } from './rest/document.service'
 import {
   FileStatusPhase,
   WebsocketStatusService,
 } from './websocket-status.service'
+
+/**
+ * Where uploads go while a folder is open in the folder browser.
+ * `storagePathId` creates the folder's storage path if it doesn't exist yet.
+ */
+export interface UploadTarget {
+  label: string
+  storagePathId: () => Observable<number>
+}
 
 @Injectable({
   providedIn: 'root',
@@ -18,10 +27,21 @@ export class UploadDocumentsService {
 
   private readonly uploadsStartedSubject = new Subject<File[]>()
 
-  public uploadFiles(files: Iterable<File>) {
+  /** While set, uploads without an explicit storage path go into this folder */
+  public readonly uploadTarget = signal<UploadTarget | null>(null)
+
+  public uploadFiles(files: Iterable<File>, storagePathId?: number) {
+    const target = this.uploadTarget()
+    if (storagePathId === undefined && target) {
+      const fileList = Array.from(files)
+      if (!fileList.length) return
+      target.storagePathId().subscribe((id) => this.uploadFiles(fileList, id))
+      return
+    }
     const started: File[] = []
     for (const file of files) {
-      this.uploadFile(file)
+      if (storagePathId === undefined) this.uploadFile(file)
+      else this.uploadFile(file, storagePathId)
       started.push(file)
     }
     if (started.length) this.uploadsStartedSubject.next(started)
@@ -31,10 +51,13 @@ export class UploadDocumentsService {
     return this.uploadsStartedSubject.asObservable()
   }
 
-  public uploadFile(file: File) {
+  public uploadFile(file: File, storagePathId?: number) {
     let formData = new FormData()
     formData.append('document', file, file.name)
     formData.append('from_webui', 'true')
+    if (storagePathId) {
+      formData.append('storage_path', storagePathId.toString())
+    }
     let status = this.websocketStatusService.newFileUpload(file.name)
 
     status.message = $localize`Connecting...`

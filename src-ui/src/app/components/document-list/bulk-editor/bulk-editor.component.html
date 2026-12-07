@@ -43,20 +43,7 @@
         shortcutKey="u">
       </pngx-filterable-dropdown>
     }
-    @if (permissionService.currentUserCan(PermissionAction.View, PermissionType.StoragePath)) {
-      <pngx-filterable-dropdown title="Storage path" icon="folder-fill" i18n-title
-        filterPlaceholder="Filter storage paths" i18n-filterPlaceholder
-        [disabled]="!userCanEditAll || disabled"
-        [editing]="true"
-        [applyOnClose]="applyOnClose"
-        [createRef]="createStoragePath.bind(this)"
-        (opened)="openStoragePathDropdown()"
-        [(selectionModel)]="storagePathsSelectionModel"
-        [documentCounts]="storagePathDocumentCounts()"
-        (apply)="setStoragePaths($event)"
-        shortcutKey="i">
-      </pngx-filterable-dropdown>
-    }
+    <!-- No storage path here: documents are moved between folders only in the Folders view -->
     @if (permissionService.currentUserCan(PermissionAction.View, PermissionType.CustomField)) {
       <pngx-filterable-dropdown title="Custom fields" icon="ui-radios" i18n-title
         filterPlaceholder="Filter custom fields" i18n-filterPlaceholder

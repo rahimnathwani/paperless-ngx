@@ -2,6 +2,7 @@ import { AsyncPipe, NgTemplateOutlet } from '@angular/common'
 import { HttpClient, HttpResponse } from '@angular/common/http'
 import {
   Component,
+  computed,
   inject,
   OnDestroy,
   OnInit,
@@ -76,6 +77,7 @@ import { DocumentTitlePipe } from 'src/app/pipes/document-title.pipe'
 import { FileSizePipe } from 'src/app/pipes/file-size.pipe'
 import { SafeUrlPipe } from 'src/app/pipes/safeurl.pipe'
 import { ComponentRouterService } from 'src/app/services/component-router.service'
+import { splitFolderPath } from 'src/app/utils/folder-tree'
 import { DocumentListViewService } from 'src/app/services/document-list-view.service'
 import { HotKeyService } from 'src/app/services/hot-key.service'
 import { OpenDocumentsService } from 'src/app/services/open-documents.service'
@@ -302,6 +304,37 @@ export class DocumentDetailComponent
   readonly correspondents = signal<Correspondent[]>(undefined)
   readonly documentTypes = signal<DocumentType[]>(undefined)
   readonly storagePaths = signal<StoragePath[]>(undefined)
+
+  /**
+   * The folder the document is filed in, for the read-only Folder field:
+   * one entry per level, [] when unfiled, null while unknown. Documents are
+   * moved in the Folders view only, so it can't be changed by accident here.
+   */
+  readonly folder = computed<{ name: string; path: string }[]>(() => {
+    const document = this.document()
+    if (!document) return null
+    if (!document.storage_path) return []
+    const storagePath = this.storagePaths()?.find(
+      (sp) => sp.id === document.storage_path
+    )
+    if (!storagePath) return null
+    const parts = splitFolderPath(storagePath.name)
+    return parts.map((name, i) => ({
+      name,
+      path: parts.slice(0, i + 1).join('/'),
+    }))
+  })
+
+  /** Query params that open the document's folder with the document selected */
+  readonly folderLocation = computed(() => {
+    const folder = this.folder()
+    const select = this.document()?.id
+    if (!folder) return null
+    return folder.length
+      ? { path: folder[folder.length - 1].path, select }
+      : { unfiled: 1, select }
+  })
+
   readonly manualWorkflows = signal<Workflow[]>([])
 
   documentForm: FormGroup = new FormGroup({
