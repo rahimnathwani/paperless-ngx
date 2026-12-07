@@ -121,7 +121,8 @@ New folders copy the owner and permissions of the nearest folder above them
 and never match documents automatically. Folder paths are limited to 128
 characters. To import an existing folder export (for example from
 Laserfiche), use `scripts/import-folder-tree.py`; its `--duplicates-only`
-option lists files that appear in more than one folder.
+option lists files that appear in more than one folder, and re-running it skips
+files that are already in their folder.
 
 ### Document Detail
 

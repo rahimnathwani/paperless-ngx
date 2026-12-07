@@ -18,7 +18,10 @@ shows the same structure as the export.
 
 Credentials can also come from PAPERLESS_URL, PAPERLESS_TOKEN or
 PAPERLESS_USER / PAPERLESS_PASSWORD. Re-running is safe: existing folders are
-reused and Paperless rejects files it already has.
+reused and a file that is already in its folder is skipped. A file that appears
+in several folders is imported into each of them, because Paperless accepts
+duplicates unless PAPERLESS_CONSUMER_DELETE_DUPLICATES is set; use
+--duplicates-only to list such files first.
 """
 
 from __future__ import annotations
@@ -125,6 +128,20 @@ class Paperless:
             raise RuntimeError(f"Creating folder {path!r} failed: {response.text}")
         return response.json()["id"]
 
+    def has_document(self, checksum: str, storage_path: int) -> bool:
+        response = self.session.get(
+            self.url + "documents/",
+            params={
+                "checksum__iexact": checksum,
+                "storage_path__id": storage_path,
+                "page_size": 1,
+                "fields": "id",
+            },
+            timeout=60,
+        )
+        response.raise_for_status()
+        return response.json()["count"] > 0
+
     def upload(self, file: Path, storage_path: int) -> str:
         with file.open("rb") as handle:
             response = self.session.post(
@@ -201,7 +218,8 @@ def main() -> int:
 
     api = Paperless(args.url, args.token, args.user, args.password)
     existing = api.storage_paths()
-    uploaded = failed = 0
+    uploaded = skipped = failed = 0
+    queued: set[tuple[int, str]] = set()
     for path, items in sorted(folders.items()):
         storage_path = existing.get(path.lower())
         if storage_path is None:
@@ -209,13 +227,24 @@ def main() -> int:
             existing[path.lower()] = storage_path
             print(f"Created folder {path}")
         for file in items:
+            checksum = hashlib.sha256(file.read_bytes()).hexdigest()
+            if (storage_path, checksum) in queued or api.has_document(
+                checksum,
+                storage_path,
+            ):
+                skipped += 1
+                continue
             try:
                 api.upload(file, storage_path)
+                queued.add((storage_path, checksum))
                 uploaded += 1
             except RuntimeError as error:
                 failed += 1
                 print(f"  ! {error}")
-    print(f"\nQueued {uploaded} file(s) for processing, {failed} failed.")
+    print(
+        f"\nQueued {uploaded} file(s) for processing, skipped {skipped} already "
+        f"in their folder, {failed} failed.",
+    )
     print("Paperless processes uploads in the background; watch the Tasks page.")
     return 1 if failed else 0
 
